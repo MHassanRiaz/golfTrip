@@ -15,6 +15,8 @@ interface Participant {
   name: string
   handicap: number
   team: string
+  email?: string // Added email field
+  phone?: string // Added phone field
   details?: string
 }
 
@@ -89,6 +91,7 @@ interface HoleScore {
 }
 
 interface MatchScore {
+  status: string
   id: string
   matchId: string
   holes: HoleScore[]

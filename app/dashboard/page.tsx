@@ -53,7 +53,7 @@ export default function DashboardPage() {
 
   const stats = [
     { label: "Active Trips", value: activeTrips.toString(), icon: Clock, color: "primary" },
-    { label: "Total Participants", value: totalParticipants.toString(), icon: Users, color: "accent" },
+    { label: "Total Players", value: totalParticipants.toString(), icon: Users, color: "accent" },
     { label: "Completed Trips", value: completedTrips.toString(), icon: CheckCircle, color: "primary" },
     { label: "Total Expenses", value: `$${totalExpenses.toFixed(0)}`, icon: DollarSign, color: "accent" },
   ]

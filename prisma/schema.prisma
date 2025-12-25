@@ -1,4 +1,4 @@
-// Prisma schema for GINApp MVP
+// Prisma schema for GINApp MVP - Updated to remove team from participants
 
 generator client {
   provider = "prisma-client-js"
@@ -63,7 +63,6 @@ model Team {
 model Participant {
   id            String   @id @default(uuid())
   tripId        String   @map("trip_id")
-  teamId        String   @map("team_id")
   userId        String?  @map("user_id")
   name          String
   ghinNumber    String?  @map("ghin_number")
@@ -73,8 +72,9 @@ model Participant {
   createdAt     DateTime @default(now()) @map("created_at")
 
   trip                  Trip                    @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  team                  Team                    @relation(fields: [teamId], references: [id])
   user                  User?                   @relation(fields: [userId], references: [id])
+  team                  Team?                   @relation(fields: [teamId], references: [id])
+  teamId                String?                 @map("team_id")  // Made optional
   foursomeParticipants  FoursomeParticipant[]
   matchParticipants     MatchParticipant[]
   holeScores            HoleScore[]
@@ -148,6 +148,7 @@ model Match {
   round        Round              @relation(fields: [roundId], references: [id], onDelete: Cascade)
   foursome     Foursome           @relation(fields: [foursomeId], references: [id])
   winnerTeam   Team?              @relation("WinnerTeam", fields: [winnerTeamId], references: [id])
+  scorer       Participant        @relation("MatchScorer", fields: [scorerId], references: [id]) // Added relation
   participants MatchParticipant[]
   holeScores   HoleScore[]
 
@@ -223,7 +224,7 @@ model ExpenseSplit {
   @@map("expense_splits")
 }
 
-// Enums
+// Enums (unchanged)
 enum RoundFormat {
   TWO_V_TWO @map("2v2")
   ONE_V_ONE @map("1v1")

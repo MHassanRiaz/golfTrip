@@ -6,7 +6,7 @@ import { Navigation } from "@/components/navigation"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ArrowLeft, User, Award, Hash, Users } from "lucide-react"
+import { ArrowLeft, User, Award, Hash, Phone, Mail } from "lucide-react"
 import Link from "next/link"
 import { useAuth } from "@/lib/auth-context"
 import { useParams, useRouter } from "next/navigation"
@@ -16,22 +16,22 @@ export default function AddParticipantPage() {
   const params = useParams()
   const router = useRouter()
   const tripId = params.tripId as string
-  const { addParticipant, getTrip, getTeams } = useAuth()
+  const { addParticipant, getTrip } = useAuth()
   const trip = getTrip(tripId)
-  const teams = getTeams(tripId)
 
   const [formData, setFormData] = useState({
     ghin: "",
     name: "",
     handicap: "",
-    team: "",
+    email: "",
+    phone: "",
     details: "",
   })
 
   const [error, setError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     setFormData((prev) => ({
       ...prev,
@@ -59,13 +59,15 @@ export default function AddParticipantPage() {
       return
     }
 
-    if (Number(formData.handicap) < 0 || Number(formData.handicap) > 36) {
+    const handicapValue = Number.parseFloat(formData.handicap)
+    if (handicapValue < 0 || handicapValue > 36) {
       setError("Handicap must be between 0 and 36")
       return
     }
 
-    if (teams.length > 0 && !formData.team) {
-      setError("Please assign the player to a team")
+    // Email validation (optional but if provided, should be valid)
+    if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+      setError("Please enter a valid email address")
       return
     }
 
@@ -75,9 +77,11 @@ export default function AddParticipantPage() {
       addParticipant(tripId, {
         ghin: formData.ghin.trim(),
         name: formData.name.trim(),
-        handicap: Number(formData.handicap),
-        team: formData.team || "Unassigned",
+        handicap: handicapValue,
+        email: formData.email.trim() || undefined,
+        phone: formData.phone.trim() || undefined,
         details: formData.details.trim() || undefined,
+        team: "Unassigned", // Default value, can be changed later
       })
 
       router.push(`/trips/${tripId}?tab=participants`)
@@ -127,6 +131,7 @@ export default function AddParticipantPage() {
           </CardHeader>
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* GHIN Number */}
               <div className="group">
                 <label htmlFor="ghin" className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
                   <Hash className="w-4 h-4 text-primary" />
@@ -141,6 +146,7 @@ export default function AddParticipantPage() {
                   onChange={handleChange}
                   className="w-full h-11 border-2 focus:border-primary transition-colors"
                   disabled={isSubmitting}
+                  required
                 />
                 <p className="text-xs text-muted-foreground mt-2">Golf Handicap and Information Network ID</p>
               </div>
@@ -160,6 +166,7 @@ export default function AddParticipantPage() {
                   onChange={handleChange}
                   className="w-full h-11 border-2 focus:border-primary transition-colors"
                   disabled={isSubmitting}
+                  required
                 />
               </div>
 
@@ -184,53 +191,54 @@ export default function AddParticipantPage() {
                   onChange={handleChange}
                   className="w-full h-11 border-2 focus:border-primary transition-colors"
                   disabled={isSubmitting}
+                  required
                 />
                 <p className="text-xs text-muted-foreground mt-2">Handicap index between 0.0 and 36.0</p>
               </div>
 
-              {/* Team Assignment */}
+              {/* Email (Optional) */}
               <div className="group">
-                <label htmlFor="team" className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
-                  <Users className="w-4 h-4 text-primary" />
-                  Team Assignment {teams.length > 0 ? "*" : ""}
+                <label htmlFor="email" className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
+                  <Mail className="w-4 h-4 text-primary" />
+                  Email Address
+                  <span className="text-muted-foreground font-normal ml-1 text-xs">(Optional)</span>
                 </label>
-                {teams.length === 0 ? (
-                  <div className="p-4 rounded-lg bg-muted/50 border border-border text-sm text-muted-foreground">
-                    <p className="mb-2">No teams created yet.</p>
-                    <Link href={`/trips/${tripId}/teams/new`}>
-                      <Button type="button" variant="outline" size="sm" className="bg-transparent">
-                        Create Teams First
-                      </Button>
-                    </Link>
-                  </div>
-                ) : (
-                  <>
-                    <select
-                      id="team"
-                      name="team"
-                      value={formData.team}
-                      onChange={handleChange}
-                      className="w-full h-11 px-4 rounded-lg border-2 border-input bg-background text-foreground focus:outline-none focus:border-primary transition-colors"
-                      disabled={isSubmitting}
-                      required={teams.length > 0}
-                    >
-                      <option value="">Select a team...</option>
-                      {teams.map((team) => (
-                        <option key={team.id} value={team.name}>
-                          {team.name} ({team.members.length} members)
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-xs text-muted-foreground mt-2">Assign this player to one of the two teams</p>
-                  </>
-                )}
+                <Input
+                  type="email"
+                  id="email"
+                  name="email"
+                  placeholder="john.smith@example.com"
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="w-full h-11 border-2 focus:border-primary transition-colors"
+                  disabled={isSubmitting}
+                />
+              </div>
+
+              {/* Phone (Optional) */}
+              <div className="group">
+                <label htmlFor="phone" className="flex items-center gap-2 text-sm font-semibold text-foreground mb-2">
+                  <Phone className="w-4 h-4 text-primary" />
+                  Phone Number
+                  <span className="text-muted-foreground font-normal ml-1 text-xs">(Optional)</span>
+                </label>
+                <Input
+                  type="tel"
+                  id="phone"
+                  name="phone"
+                  placeholder="(123) 456-7890"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  className="w-full h-11 border-2 focus:border-primary transition-colors"
+                  disabled={isSubmitting}
+                />
               </div>
 
               {/* Details */}
               <div>
                 <label htmlFor="details" className="block text-sm font-semibold text-foreground mb-2">
                   Additional Notes
-                  <span className="text-muted-foreground font-normal ml-1">(Optional)</span>
+                  <span className="text-muted-foreground font-normal ml-1 text-xs">(Optional)</span>
                 </label>
                 <textarea
                   id="details"
@@ -241,6 +249,14 @@ export default function AddParticipantPage() {
                   className="w-full px-4 py-3 rounded-lg border-2 border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary transition-colors min-h-28 resize-none"
                   disabled={isSubmitting}
                 />
+              </div>
+
+              {/* Note about Team Assignment */}
+              <div className="p-4 rounded-lg bg-primary/5 border border-primary/20">
+                <p className="text-sm text-primary font-medium">Note about Team Assignment</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  You can assign this player to a team later. First, create the teams, then assign participants to them.
+                </p>
               </div>
 
               {/* Error Message */}
